@@ -42,7 +42,7 @@ Each result below says which kind of evidence carries it.
   Sonnet 5.5, Sonnet gains 29 points to Opus's 8, and by checkpoints 3–5 the two are level
   (section 9). In the main runs it shows only through GLM's failed checkpoint 0.
 
-## What we found, in order of confidence
+## What I found, in order of confidence
 
 ### 1. On Hex, reflection effort decides whether Sonnet learns (fresh openings)
 
