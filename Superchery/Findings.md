@@ -14,7 +14,9 @@ Though the biggest limitation was that paper shared no code. Now with hindsight,
 
 Anyways enough of the context, below is a more detailed breakdown on the undercover sabotage
 
-So I had neon run an audit on the validity & stress test the results, as well as run trace forensics on the HF dataset*
+So I had neon run an audit on the validity & stress test the results, as well as run trace forensics on the HF dataset*. (give quick explainer on audit)
+
+now sabotage section
 
 Considering I spent $350+ in credits and only >$2worth of credits in neon to find all the flaws, Is mildly infuriating to say the least but it is what it is. 
 
