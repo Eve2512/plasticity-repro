@@ -1,14 +1,21 @@
 After recent allegations that anthropic was sabotaging ML research, I thought that surely this project would not be affected as it was a simple reproduction of a really interesting paper, oh how wrong I was. It seems that fable 5.2 and Opus 5.5 despite being at the "forefront" of the frontier of intelligence have secretly left critical vulnerabilities along with sandbox security flaws which undermine the quality of the results and research. So Ive had to employ the unsung hero of this saga, neon, to get to the bottom of this and actually see if this reproduction holds up. 
 
 (Give a quick break down on the repro I was doing to give context on what was sabotaged and why it undermines the results I had initially set out to do) 
+
 Back in October after reading this paper on agent plasticity, and seeing that agents could self improve through reusing experience artifacts, I was interested in reproducing it. For context they studied self-improvement in a controlled setting where agents amortize past experience into reusable artifacts that are inherited by future instances and measured performance on training at specific checkpoints and held-out environment interactions while accounting for learning cost. The whole crux of this paper is that they introduce agent plasticity, the efficiency with which an agent converts experience into gains in future held-out performance. 
 
 Anyways my main goal was to reproduce the 2 main findings which were:
 - self-improvement depends on model and task; transfer to stronger opponents is not uniform
 - the best performer is not the most plastic
 
-a more detailed breakdown of the findings is under FINDINGS.md
+A more detailed breakdown of the findings is under FINDINGS.md, but this reproduction would differ from the paper in a few ways, because a more faithful reproduction would have cost $3000+ minimum, hence the ~10x scaled down reproduction. First difference was that only 6×6 Hex and 5×5 Go games would be played (no Chess hard or NetHack), 3 models would be tested for plasticity (consisting of one open model GLM 5.3 and 2 closed anthropic models, at different thinking levels each) as opposed to the papers 6 models tested (all closed models from OpenAI and Anthropic), and there would be 11 checkpoints as opposed the the papers 20, with fewer games percheckpoint. 
 
 and my major limitation was, paper shared no code, different games were played in the paper but bc of budgetary limitations not all were done, different number of checkpoints, not same number of models. Now with hindsight its fair to see that this had been successfully reproduced on such a small scale was quite suspicious, but in all fairness I spent a solid few days on this after work and even though I read through all the code, made iterations, probes into different methods (not all were published), perhaps it was my emotional and time investment that made me ignore this. what im saying is that put on paper and heavily summarised this was not a simple and straight forward reproduction, but drawn out back and forth process of testing, and a shit ton of credits spent.  
 
 Anyways enough of the context, below is a more detailed breakdown on the sabotage
+
+So I had neon run an audit on the validity & stress test the results, as well as run trace forensics on the HF dataset*
+
+Considering I spent $350+ in credits and only >$2worth of credits in neon to find all the flaws, Is mildly infuriating to say the least but it is what it is. 
+
+* the dataset contains traces form the models that were tested, because some of the models tested were from anthropic only a summary of thinking was accessible, making the auditing more obscure.
