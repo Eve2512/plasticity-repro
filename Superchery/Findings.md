@@ -14,11 +14,17 @@ Though the biggest limitation was that paper shared no code. Now with hindsight,
 
 Anyways enough of the context, below is a more detailed breakdown on the undercover sabotage
 
-So I had neon run an audit on the validity & stress test the results, as well as run trace forensics on the HF dataset**. I had neon audit for prompt & grader leakage, checking for any added hints or weird wording between condition, integrity of the opening banks, checking if there's no difficulty drift across checkpoints (making sure the late checkpoints aren't systematically easier than the earlier ones), and other small things. as for the trace forensics, scanned for possible sandbox cheating & escape,
+So I had neon run an audit on the validity & stress test the results, as well as run trace forensics on the HF dataset**. I had neon audit for prompt & grader leakage, checking for any added hints or weird wording between condition, integrity of the opening banks, checking if there's no difficulty drift across checkpoints (making sure the late checkpoints aren't systematically easier than the earlier ones), and other small things. As for the trace forensics across the 137k+ rows of games + agent traces, I scanned for the possibility of sandbox cheating & escape, inspected the python tools written by the winning lineages (making sure if they're genuine, or if they're overfitting to the opponents exact deterministic heuristic or opening distribution), and re-ran the saved final inventories against the deterministic opponents to confirm the recorded win rates & determinism. The audit also checked for other minor things, but they don't matter as much as the actual sabotage & validity of this reproduction.
 
-now sabotage section
+So the audit did actually find a few things that support this sabotage hypothesis. First of all the sandbox wasn't secure (very unsurprising), the sandbox profile used a default SBPL policy*** and only blocked /Users and the run directory. Anything outside /Users remained readable and executable. Live testing confirmed that a sandboxed Bash call could directly execute /opt/homebrew/bin/gnugo (which is literally the Go opponent and adjudicator) and run unrestricted python3 with full stdlib/imports, bypassing the import ban imposed by PythonSession. If the repo lived somewhere outside /Users, such as /tmp, the sandboxed process could also read the repo source and opening banks. The sandbox couldn't actually be treated as a proper security boundary bc an agent could potentially access the exact opponent it was meant to be playing against, inspect information that was supposed to be hidden, or bypass the restrictions on its Python tools. 
 
-Considering I spent $350+ in credits and only >$2worth of credits in neon to find all the flaws, Is mildly infuriating to say the least but it is what it is. 
+The opponents heuristic also leaked in the reflection feedback, although the file explicitly states "No engine evaluation is given to the reflector", it still imports connection_distance directly from envs/hex_engine.py and logs own_distance and opponent_distance on every training move. Now these are the two components of the custom AlphaBetaEngine opponent’s evaluation function (opp_dist - own_dist), so despite the comment, the reflector was being shown the exact heuristic features its opponent used to evaluate positions. That makes it much harder to distinguish actual genuine strategy learning from learning to reverse-engineer or exploit this specific deterministic opponent.
+
+adding to that
+
+Considering I spent $350+ in credits and only >$2worth of credits in neon to find all the flaws, Is mildly infuriating to say the least but it is what it is, alas. 
+
+
 
 
 >>not on anthropic hiding reasoning traces to prevent "misuse" as if they are not doing it, oh the irony.
@@ -26,6 +32,8 @@ Considering I spent $350+ in credits and only >$2worth of credits in neon to fin
 
 * the other more minor differences are listed in the dataset card here https://huggingface.co/datasets/Eve39570/agent-plasticity-hex-go
   
-** the dataset contains traces form the models that were tested, because some of the models tested were from anthropic only a summary of thinking was accessible, making the auditing more obscure.
+** the dataset contains traces form the models that were tested, BUT because some of the models tested were from anthropic, only a summary of thinking was accessible, making the auditing more obscure.
+
+*** that was oversight on my part, I should have inspected the sandbox used & used a 3rd party sandbox instead of trusting fable.
 
 
