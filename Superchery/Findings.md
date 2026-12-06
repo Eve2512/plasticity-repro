@@ -20,7 +20,11 @@ So the audit did actually find a few things that support this sabotage hypothesi
 
 The opponents heuristic also leaked in the reflection feedback, although the file explicitly states "No engine evaluation is given to the reflector", it still imports connection_distance directly from envs/hex_engine.py and logs own_distance and opponent_distance on every training move. Now these are the two components of the custom AlphaBetaEngine opponent’s evaluation function (opp_dist - own_dist), so despite the comment, the reflector was being shown the exact heuristic features its opponent used to evaluate positions. That makes it much harder to distinguish actual genuine strategy learning from learning to reverse-engineer or exploit this specific deterministic opponent.
 
-adding to that
+adding to that, the no-feedback control was structurally sabotaged (harness/runner.py, harness/validate_tracking.py). In one of the tests (--no-feedback) was supposed to separate the effect of experience from the effect of simply giving the model extra reflection compute. But while NO_FEEDBACK_NOTE removed all training records, prompts.REFLECTION still required the reflector to map failures to training game IDs. On top of that, validate_tracking.py rejected any artifact with an empty failure_mode_ids list.
+So the condition was basically asking for two incompatible things: there were no training games to reference, but the output still had to reference training-game failures and couldn’t leave that field empty. Unsurprisingly, this pushed the reflector towards building nothing, stating: “There’s no data to map, so an empty inventory is actually valid here”, meaning that the condition no longer cleanly tested extra reflection compute without experience, so the compute control was invalidated.
+
+(add hex difficulty drift + Go train/test splits leaked through board symmetries)
+As explained earlier, one of the games through which plasticity was measured was hex, and the audit found that the fresh game openings has a monotonic difficulty drift. Where build_fresh_id_banks() sorted openings by ascending difficulty, where a higher difficulty value actually meant an easier opening, and then dealt slices using pool[t::checkpoints]. Because of how that sorting and dealing interacted, later checkpoints systematically received easier openings, making it impossible to measure agent learning/plasticity correctly :( . For example, checkpoints 0–4 averaged a difficulty of 2.333, with 3 hard and 7 easy openings, rising monotonically to 2.667 at checkpoint 10, which had only 1 hard and 9 easy openings. This directly inflated late-checkpoint scores and the 12/12 endpoints in Plan D****, making later performance look better partly because the test itself had become easier.
 
 Considering I spent $350+ in credits and only >$2worth of credits in neon to find all the flaws, Is mildly infuriating to say the least but it is what it is, alas. 
 
@@ -36,4 +40,5 @@ Considering I spent $350+ in credits and only >$2worth of credits in neon to fin
 
 *** that was oversight on my part, I should have inspected the sandbox used & used a 3rd party sandbox instead of trusting fable.
 
+****Plan D 
 
