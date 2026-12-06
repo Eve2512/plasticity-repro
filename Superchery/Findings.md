@@ -25,9 +25,9 @@ So the condition was basically asking for two incompatible things: there were no
 
 As explained earlier, one of the games through which plasticity was measured was hex, and the audit found that the fresh game openings has a monotonic difficulty drift. Where build_fresh_id_banks() sorted openings by ascending difficulty, where a higher difficulty value actually meant an easier opening, and then dealt slices using pool[t::checkpoints]. Because of how that sorting and dealing interacted, later checkpoints systematically received easier openings, making it impossible to measure agent learning/plasticity correctly :( . For example, checkpoints 0–4 averaged a difficulty of 2.333, with 3 hard and 7 easy openings, rising monotonically to 2.667 at checkpoint 10, which had only 1 hard and 9 easy openings. This directly inflated late-checkpoint scores and the 12/12 endpoints in Plan D****, making later performance look better partly because the test itself had become easier.
 
-Go train/test splits leaked through board symmetries
+There was also an issue with the Go games, where train/tests splits leaked through board symmetries. The pooled Go opening bank didn’t deduplicate the eight dihedral board symmetries (rotations& reflections) across splits, so an opening could appear in a held-out split while being effectively identical to a training opening, just rotated or reflected. The same problem affected go_openings_fresh_id.json: it only excluded exact training strings, rather than symmetry-equivalent positions. As a result, 10 of the 40 supposedly “fresh” held-out Go openings were rotationally or reflectively identical to training openings, so these positions weren’t genuinely unseen, and the held-out results couldn’t be interpreted as clean evidence of generalisation.
 
-Considering I spent $350+ in credits and only >$2worth of credits in neon to find all the flaws, Is mildly infuriating to say the least but it is what it is, alas. 
+Considering I spent $350+ in credits and only >$2worth of credits in neon to find all the flaws, is mildly infuriating to say the least but it is what it is, alas. 
 
 
 
