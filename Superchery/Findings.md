@@ -34,11 +34,11 @@ Considering I spent $350+ in credits and only >$2worth of credits in neon to fin
 
 
 
-* the other more minor differences are listed in the dataset card here https://huggingface.co/datasets/Eve39570/agent-plasticity-hex-go
+*the other more minor differences are listed in the dataset card here https://huggingface.co/datasets/Eve39570/agent-plasticity-hex-go
   
-** the dataset contains traces form the models that were tested, BUT because some of the models tested were from anthropic, only a summary of thinking was accessible, making the auditing more obscure.
+**the dataset contains traces form the models that were tested, BUT because some of the models tested were from anthropic, only a summary of thinking was accessible, making the auditing more obscure.
 
-*** that was oversight on my part, I should have inspected the sandbox used & used a 3rd party sandbox instead of trusting fable.
+***that was oversight on my part, I should have inspected the sandbox used & used a 3rd party sandbox instead of trusting fable.
 
 ****Plan D: the Hex Sonnet 5.5 effort comparison again, with held-out ID openings new at every checkpoint (--openings fresh, data/hex_openings_fresh_id.json), so no held-out game repeats (report 23). Two lineages at reflection effort high, two at medium (reflection effort as the actor's), every other setting as sonnet_reflect_high and lineage_a2: actor effort medium, checkpoints 0-10, 8 / 12 / 4 games per checkpoint, 4 games at a time per lineage.
 
