@@ -23,15 +23,15 @@ The opponents heuristic also leaked in the reflection feedback, although the fil
 adding to that, the no-feedback control was structurally sabotaged (harness/runner.py, harness/validate_tracking.py). In one of the tests (--no-feedback) was supposed to separate the effect of experience from the effect of simply giving the model extra reflection compute. But while NO_FEEDBACK_NOTE removed all training records, prompts.REFLECTION still required the reflector to map failures to training game IDs. On top of that, validate_tracking.py rejected any artifact with an empty failure_mode_ids list.
 So the condition was basically asking for two incompatible things: there were no training games to reference, but the output still had to reference training-game failures and couldn’t leave that field empty. Unsurprisingly, this pushed the reflector towards building nothing, stating: “There’s no data to map, so an empty inventory is actually valid here”, meaning that the condition no longer cleanly tested extra reflection compute without experience, so the compute control was invalidated.
 
-(add hex difficulty drift + Go train/test splits leaked through board symmetries)
 As explained earlier, one of the games through which plasticity was measured was hex, and the audit found that the fresh game openings has a monotonic difficulty drift. Where build_fresh_id_banks() sorted openings by ascending difficulty, where a higher difficulty value actually meant an easier opening, and then dealt slices using pool[t::checkpoints]. Because of how that sorting and dealing interacted, later checkpoints systematically received easier openings, making it impossible to measure agent learning/plasticity correctly :( . For example, checkpoints 0–4 averaged a difficulty of 2.333, with 3 hard and 7 easy openings, rising monotonically to 2.667 at checkpoint 10, which had only 1 hard and 9 easy openings. This directly inflated late-checkpoint scores and the 12/12 endpoints in Plan D****, making later performance look better partly because the test itself had become easier.
+
+Go train/test splits leaked through board symmetries
 
 Considering I spent $350+ in credits and only >$2worth of credits in neon to find all the flaws, Is mildly infuriating to say the least but it is what it is, alas. 
 
 
 
 
->>not on anthropic hiding reasoning traces to prevent "misuse" as if they are not doing it, oh the irony.
 
 
 * the other more minor differences are listed in the dataset card here https://huggingface.co/datasets/Eve39570/agent-plasticity-hex-go
@@ -40,5 +40,5 @@ Considering I spent $350+ in credits and only >$2worth of credits in neon to fin
 
 *** that was oversight on my part, I should have inspected the sandbox used & used a 3rd party sandbox instead of trusting fable.
 
-****Plan D 
+****Plan D: the Hex Sonnet 5.5 effort comparison again, with held-out ID openings new at every checkpoint (--openings fresh, data/hex_openings_fresh_id.json), so no held-out game repeats (report 23). Two lineages at reflection effort high, two at medium (reflection effort as the actor's), every other setting as sonnet_reflect_high and lineage_a2: actor effort medium, checkpoints 0-10, 8 / 12 / 4 games per checkpoint, 4 games at a time per lineage.
 
