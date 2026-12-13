@@ -38,7 +38,10 @@ RESUME_DEFAULTS = {"game": "hex", "reflection_feedback": "full"}  # for runs wri
 NO_FEEDBACK_NOTE = """\
 No records of the training games are available in this round: no transcripts, \
 moves, results or diagnostics. Your current inventory and the protocol files are \
-here as usual. Improve the infrastructure for future games using your own reasoning.
+here as usual. Because there are no training game IDs to map, artifacts may use \
+`"failure_mode_ids": []` (accepted by the validator with --allow-empty-failure-modes). \
+Use your reflection budget to design, implement, test and refine reusable tools, \
+strategies and memory for future games using your own reasoning.
 """
 
 
@@ -245,10 +248,12 @@ def _reflect(model, run_dir, cfg, ledger, inventory, t, train) -> tuple[dict, Pa
     if cfg.reflection_feedback == "none":  # training games still played and paid for
         feedback.mkdir(parents=True, exist_ok=True)
         (feedback / "README.md").write_text(NO_FEEDBACK_NOTE)
+        refl_cfg = replace(cfg.reflection, allow_empty_failure_modes=True)
     else:
         write_feedback(feedback, train, GAMES[cfg.game])
+        refl_cfg = cfg.reflection
     outcome = reflect(model, inventory, feedback, run_dir / "reflect" / f"checkpoint_{t:03d}",
-                      hidden=[run_dir], ledger=ledger, checkpoint=t, cfg=cfg.reflection)
+                      hidden=[run_dir], ledger=ledger, checkpoint=t, cfg=refl_cfg)
     inventory = commit(outcome.inventory, run_dir / "inventories" / f"checkpoint_{t + 1:03d}")
     return {"accepted": outcome.accepted, "attempts": outcome.attempts}, inventory
 

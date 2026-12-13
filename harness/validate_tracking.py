@@ -46,7 +46,7 @@ def _functions(path: Path) -> set:
     return {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
 
 
-def check(inventory, parent=None) -> list:
+def check(inventory, parent=None, allow_empty_fms: bool = False) -> list:
     inv = Path(inventory)
     errors = []
     modes = _load(inv / TRACKING / "failure_modes.json", "failure_modes.v1", "failure_modes", errors)
@@ -93,7 +93,7 @@ def check(inventory, parent=None) -> list:
         if not isinstance(entries, list):
             errors.append(f"{aid}: entrypoints must be a list")
             entries = []
-        if not isinstance(fms, list) or not fms:
+        if not isinstance(fms, list) or (not allow_empty_fms and not fms):
             errors.append(f"{aid}: failure_mode_ids must be a non-empty list")
         else:
             for f in fms:
@@ -136,10 +136,12 @@ def check(inventory, parent=None) -> list:
 
 
 def main(argv):
-    if len(argv) not in (2, 3):
-        print("usage: validate_tracking.py <inventory> [<parent inventory>]")
+    args = [a for a in argv[1:] if a != "--allow-empty-failure-modes"]
+    allow_empty = "--allow-empty-failure-modes" in argv[1:]
+    if len(args) not in (1, 2):
+        print("usage: validate_tracking.py [--allow-empty-failure-modes] <inventory> [<parent inventory>]")
         return 2
-    errors = check(argv[1], argv[2] if len(argv) == 3 else None)
+    errors = check(args[0], args[1] if len(args) == 2 else None, allow_empty_fms=allow_empty)
     if errors:
         print("INVALID")
         for e in errors:

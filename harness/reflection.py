@@ -30,6 +30,7 @@ class ReflectionConfig:
     max_calls: int = 50
     bash_timeout: float = 300.0  # Go and Hex in the paper (chess: 1800)
     max_attempts: int = 3  # Go and Hex in the paper (chess: 6)
+    allow_empty_failure_modes: bool = False  # True for --no-feedback control (no game IDs to map)
 
 
 @dataclass
@@ -102,13 +103,16 @@ def reflect(
         workspace = attempt_dir / "workspace"
         _prepare(workspace, parent, feedback_src, history)
         ws = workspace.resolve()
+        flag = "--allow-empty-failure-modes " if cfg.allow_empty_failure_modes else ""
         validate_cmd = (
-            f"{_BASE_PYTHON} -I {ws}/feedback/protocol/validate_tracking.py "
+            f"{_BASE_PYTHON} -I {ws}/feedback/protocol/validate_tracking.py {flag}"
             f"{ws}/inventory {ws}/feedback/protocol/parent_inventory"
         )
         intro = prompts.REFLECTION.format(
             workspace=ws, bash_timeout=cfg.bash_timeout, max_calls=cfg.max_calls, validate_command=validate_cmd
         )
+        if cfg.allow_empty_failure_modes:
+            intro += "\n\n" + prompts.REFLECTION_NO_FEEDBACK
         if history:
             intro += "\n\n" + prompts.REFLECTION_RETRY.format(workspace=ws, latest_error=history[-1]["error"])
         messages: list[dict] = [{"role": "user", "content": intro}]
@@ -140,7 +144,8 @@ def reflect(
                     out = res.output + ("" if res.exit_code == 0 else f"\n[exit code {res.exit_code}]")
                 messages.append({"role": "tool", "tool_call_id": call.id, "content": out})
 
-        result = validate(workspace / "inventory", parent=parent, scratch=attempt_dir / "_smoke")
+        result = validate(workspace / "inventory", parent=parent, scratch=attempt_dir / "_smoke",
+                          allow_empty_fms=cfg.allow_empty_failure_modes)
         log = attempt_dir / f"attempt_{attempt}.json"
         log.write_text(json.dumps({
             "attempt": attempt,

@@ -69,9 +69,9 @@ def _smoke_load(inv: Path, scratch: Path) -> list[str]:
     return errors
 
 
-def validate(candidate, parent=None, scratch=None) -> Validation:
+def validate(candidate, parent=None, scratch=None, allow_empty_fms: bool = False) -> Validation:
     inv = Path(candidate)
-    errors = check(inv, parent)
+    errors = check(inv, parent, allow_empty_fms=allow_empty_fms)
     if not errors:
         errors = _smoke_load(inv, Path(scratch) if scratch else inv.parent / "_smoke")
     return Validation(not errors, tuple(errors))

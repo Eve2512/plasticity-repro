@@ -97,3 +97,13 @@ def test_commit_copies_and_refuses_overwrite(inv, tmp_path):
     assert (target / "tools" / "wins.py").exists()
     with pytest.raises(FileExistsError):
         commit(inv, target)
+
+
+def test_allow_empty_failure_modes(inv):
+    write_tracking(inv, [], [dict(TOOL, failure_mode_ids=[])])
+    assert not validate(inv).ok
+    assert validate(inv, allow_empty_fms=True).ok
+    script = "harness/validate_tracking.py"
+    out = subprocess.run([sys.executable, script, "--allow-empty-failure-modes", str(inv)],
+                         capture_output=True, text=True)
+    assert out.returncode == 0 and out.stdout.strip() == "OK"

@@ -130,6 +130,15 @@ persistent infrastructure edits now. Call the Bash tool directly for edits under
 validated after this call. Bring failure_modes.json and artifacts.json in line \
 with the final inventory, then run the validator before finishing."""
 
+REFLECTION_NO_FEEDBACK = """\
+Control condition (no training records): no game transcripts, moves, results or \
+diagnostics are provided in this round. Because there are no training game IDs to \
+map, you do NOT need to populate failure_modes.json, and artifacts in \
+artifacts.json may use an empty list `"failure_mode_ids": []` (the validator \
+accepts this via `--allow-empty-failure-modes`). Use your reflection budget to \
+design, implement, test and refine reusable Python tools, strategies and memory \
+for future games from the game rules and your own reasoning alone."""
+
 REFLECTION_RETRY = """\
 This is a retry after a rejected reflection attempt. Before editing, read \
 {workspace}/feedback/reflection_retry_history.json and the earlier logs under \
