@@ -21,7 +21,9 @@ from pathlib import Path
 
 MAX_OUTPUT = 20_000  # characters of stdout/stderr returned to the model
 _BASE_PYTHON = Path(sys.base_prefix) / "bin" / "python3"
+_REPO_ROOT = Path(__file__).resolve().parent.parent
 _CHILD = Path(__file__).with_name("_python_child.py").read_text()
+_DEFAULT_HIDDEN = ("/Users", "/opt/homebrew", "/usr/local", "/tmp", "/private/tmp")
 
 
 def _real(path) -> str:
@@ -31,10 +33,14 @@ def _real(path) -> str:
 def sandbox_profile(readable, writable, hidden=()) -> str:
     """SBPL profile. Later rules override earlier ones.
 
-    Parent folders of allowed paths get metadata access only (stat, not listing
-    or reading), which `mkdir -p` and `cd` need for absolute paths.
+    Denies reads under /Users, /opt/homebrew, /usr/local, /tmp, the repository
+    root, and any explicit `hidden` paths (blocking access to external binaries
+    like gnugo and repo source/data), then re-allows only `readable`, `writable`,
+    and `sys.base_prefix`. Parent folders of allowed paths get metadata access
+    only (stat, not listing or reading), which `mkdir -p` and `cd` need for
+    absolute paths.
     """
-    hidden = ["/Users", *map(_real, hidden)]
+    hidden = sorted({*_DEFAULT_HIDDEN, _real(_REPO_ROOT), *map(_real, hidden)})
     allowed = [_real(p) for p in [*readable, *writable, sys.base_prefix]]
     parents = sorted({str(a) for p in allowed for a in Path(p).parents if str(a) != "/"})
     deny_read = " ".join(f'(subpath "{p}")' for p in hidden)
