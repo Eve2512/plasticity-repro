@@ -94,6 +94,12 @@ RUNS = [
          "As lineage_a2 (reflection at medium effort), with held-out ID openings new at every checkpoint."),
         ("hex_sonnet_medium_fresh_rep2", {}, "Replicate of hex_sonnet_medium_fresh."),
     )),
+    # audit follow-up: fixed Test 5 (--no-feedback with --allow-empty-failure-modes, fresh openings)
+    {"run_id": "hex_sonnet_nofeedback_fixed_fresh", "dir": "hex_sonnet_nofeedback_fixed_fresh", "openings": "fresh",
+     "report": "reports/10_hex_sonnet_nofeedback_fixed_fresh.md", "reflect_effort": "high",
+     "reflection_feedback": "none",
+     "note": "Fixed Test 5 control: --no-feedback with --allow-empty-failure-modes (removing the validator Catch-22), "
+             "checkpoints 0-5 on Plan D fresh openings. Thinking summaries recorded."},
 ]
 ABLATED = ["sonnet_reflect_high", "sonnet_reflect_high_rep2",  # limitation test 6, reports/17_artifact_ablation.md
            # arm "fresh": final inventories on new Go held-out openings, reports/25_go_fresh_openings.md
