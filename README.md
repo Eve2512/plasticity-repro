@@ -160,6 +160,7 @@ tests/        pytest suite
 scripts/      experiments that write the markdown files in reports/
 reports/      results (01–25) and the technical report
 docs/         protocol notes, deviations from the paper, figures
+Superchery/   validity audit, Phase 2–3 trace/statistical forensics, Test 5 & --no-distance stress tests
 data/         opening banks (pooled, contested, fresh held-out)
 runs/         run output (git-ignored); the traces are on the Hugging Face dataset
 ```
@@ -171,6 +172,6 @@ Data: every game, reflection and inventory is on the Hugging Face dataset
 
 - a third Go Sonnet lineage at effort high, to settle the Go model ranking (about $18–21)
 - concurrent feedback and no-feedback lineages (about $15–30)
-- a stricter test 5 that makes the reflector spend its budget without game records (about $15)
+- ~~a stricter test 5 that makes the reflector spend its budget without game records~~ (done: `hex_sonnet_nofeedback_fixed_fresh`, `Superchery/test5_fixed_nofeedback.md`)
 - a second Opus 5.5 lineage for the Finding 2 probe (about $12–15)
 - chess and NetHack, and more of the paper's 8 models
