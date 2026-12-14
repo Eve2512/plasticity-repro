@@ -64,6 +64,8 @@ def report(results: dict, run_dir: Path, path: Path) -> None:
         f"Checkpoints {span}; games per checkpoint {cfg['games']}; openings: {cfg['openings']}.",
         *(["Reflection saw no game records (limitation test 5: experience vs compute)."]
           if cfg.get("reflection_feedback") == "none" else []),
+        *(["Hex reflection diagnostics stripped `own_distance` and `opponent_distance` (`--no-distance` ablation)."]
+          if cfg.get("reflection_feedback") == "no_distance" else []),
         f"Billed ${results['billed']:.2f} (cap ${cfg['cap']:.2f}); learning cost priced the paper's way "
         f"${results['learning_cost']:.2f}.",
         "",
@@ -115,6 +117,8 @@ def main(argv):
                              "'unset' sends no thinking field, as in the runs before 2026-10-28")
     parser.add_argument("--no-feedback", action="store_true",
                         help="reflection gets no game records (limitation test 5: experience vs compute)")
+    parser.add_argument("--no-distance", action="store_true",
+                        help="strip own_distance/opponent_distance from Hex reflection diagnostics")
     parser.add_argument("--rounds", type=int, default=7, help="learning rounds: checkpoints 0..rounds")
     parser.add_argument("--train", type=int, default=8)
     parser.add_argument("--id", type=int, default=12)
@@ -138,6 +142,8 @@ def main(argv):
         parser.error(f"{args.game} openings: {', '.join(GAMES[args.game].openings)}")
     if args.rounds < 1 or min(args.train, args.id, args.ood) < 1:
         parser.error("need at least one round and one game per split")
+    if args.no_feedback and args.no_distance:
+        parser.error("--no-feedback and --no-distance are mutually exclusive")
 
     games = {"train": args.train, "id": args.id, "ood": args.ood}
     total = sum(games.values()) * (args.rounds + 1)
@@ -182,7 +188,7 @@ def main(argv):
         billing=billing,
         cap=args.cap,
         workers=args.workers,
-        reflection_feedback="none" if args.no_feedback else "full",
+        reflection_feedback="none" if args.no_feedback else ("no_distance" if args.no_distance else "full"),
     )
     results = run_lineage(model, run_dir, cfg, model_factory=factory, resume=args.resume)
     out = run_dir / "report.md" if args.dry else ROOT / "reports" / f"10_{args.name}.md"

@@ -250,7 +250,7 @@ def _reflect(model, run_dir, cfg, ledger, inventory, t, train) -> tuple[dict, Pa
         (feedback / "README.md").write_text(NO_FEEDBACK_NOTE)
         refl_cfg = replace(cfg.reflection, allow_empty_failure_modes=True)
     else:
-        write_feedback(feedback, train, GAMES[cfg.game])
+        write_feedback(feedback, train, GAMES[cfg.game], strip_distance=(cfg.reflection_feedback == "no_distance"))
         refl_cfg = cfg.reflection
     outcome = reflect(model, inventory, feedback, run_dir / "reflect" / f"checkpoint_{t:03d}",
                       hidden=[run_dir], ledger=ledger, checkpoint=t, cfg=refl_cfg)

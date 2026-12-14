@@ -128,3 +128,15 @@ def test_feedback_transcripts_hide_the_actors_thinking(tmp_path):
     record = json.loads((tmp_path / "feedback" / "games" / f"{result.game_id}.json").read_text())
     assert "thinking" not in json.dumps(record["transcript"])
 
+
+def test_write_feedback_strip_distance(tmp_path):
+    result = GameResult("checkpoint_000_train_g01_red", "X", "X", 1.0, "finished", 1,
+                        [{"before": ["a1", "b1"], "action": "c3", "opponent_action": "d3"}], 0)
+    write_feedback(tmp_path / "fb_full", [(result, None, None)], strip_distance=False)
+    write_feedback(tmp_path / "fb_nodist", [(result, None, None)], strip_distance=True)
+    full_d = json.loads((tmp_path / "fb_full" / "games" / f"{result.game_id}.json").read_text())["diagnostics"][0]
+    nodist_d = json.loads((tmp_path / "fb_nodist" / "games" / f"{result.game_id}.json").read_text())["diagnostics"][0]
+    assert "own_distance" in full_d and "opponent_distance" in full_d
+    assert "own_distance" not in nodist_d and "opponent_distance" not in nodist_d
+    assert "labels" in nodist_d and "severity" in nodist_d
+

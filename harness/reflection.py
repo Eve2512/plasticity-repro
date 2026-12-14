@@ -40,12 +40,16 @@ class ReflectionOutcome:
     attempts: list = field(default_factory=list)  # [{"attempt", "calls", "error"}]
 
 
-def write_feedback(feedback: Path, games: list[tuple[GameResult, Path | None, Path | None]], spec: Game = HEX) -> None:
+def write_feedback(feedback: Path, games: list[tuple[GameResult, Path | None, Path | None]], spec: Game = HEX,
+                   strip_distance: bool = False) -> None:
     """Training games only: moves, diagnostics (spec.diagnose), result, transcript, session files."""
     games_dir = feedback / "games"
     games_dir.mkdir(parents=True, exist_ok=True)
     summary = []
     for result, transcript, session in games:
+        diags = spec.diagnose([(m["before"], m["action"]) for m in result.moves])
+        if strip_distance:
+            diags = [{k: v for k, v in d.items() if k not in ("own_distance", "opponent_distance")} for d in diags]
         record = {
             "game_id": result.game_id,
             "actor": result.actor,
@@ -55,7 +59,7 @@ def write_feedback(feedback: Path, games: list[tuple[GameResult, Path | None, Pa
             "model_calls": result.model_calls,
             "invalid_submissions": result.invalid_submissions,
             "moves": result.moves,
-            "diagnostics": spec.diagnose([(m["before"], m["action"]) for m in result.moves]),
+            "diagnostics": diags,
         }
         if transcript and transcript.exists():
             record["transcript"] = without_thinking(json.loads(transcript.read_text())["messages"])
