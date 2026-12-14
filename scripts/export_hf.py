@@ -100,6 +100,12 @@ RUNS = [
      "reflection_feedback": "none",
      "note": "Fixed Test 5 control: --no-feedback with --allow-empty-failure-modes (removing the validator Catch-22), "
              "checkpoints 0-5 on Plan D fresh openings. Thinking summaries recorded."},
+    # audit follow-up: connection_distance ablation (--no-distance, fresh openings)
+    {"run_id": "hex_sonnet_high_fresh_nodist", "dir": "hex_sonnet_high_fresh_nodist", "openings": "fresh",
+     "report": "reports/10_hex_sonnet_high_fresh_nodist.md", "reflect_effort": "high",
+     "reflection_feedback": "no_distance",
+     "note": "Ablation stripping own_distance and opponent_distance from Hex reflection diagnostics (--no-distance), "
+             "checkpoints 0-10 on Plan D fresh openings. Thinking summaries recorded."},
 ]
 ABLATED = ["sonnet_reflect_high", "sonnet_reflect_high_rep2",  # limitation test 6, reports/17_artifact_ablation.md
            # arm "fresh": final inventories on new Go held-out openings, reports/25_go_fresh_openings.md
