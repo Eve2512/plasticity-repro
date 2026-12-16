@@ -142,12 +142,27 @@ def build_contested_banks(games: dict[str, int], plies=SHORT_PLIES, progress=Non
     }
 
 
+def _snake_deal(pool: list, checkpoints: int) -> list[list]:
+    """Deal a difficulty-sorted pool across `checkpoints` using snake (boustrophedon) order.
+
+    Reversing every odd stride avoids the monotonic drift of `pool[t::checkpoints]`,
+    where higher checkpoint indices would otherwise systematically receive easier items.
+    """
+    buckets: list[list] = [[] for _ in range(checkpoints)]
+    for idx, item in enumerate(pool):
+        stride, offset = divmod(idx, checkpoints)
+        slot = offset if stride % 2 == 0 else (checkpoints - 1 - offset)
+        buckets[slot].append(item)
+    return buckets
+
+
 def build_fresh_id_banks(checkpoints: int, per_checkpoint: int, exclude: set[str], plies=SHORT_PLIES,
                          progress=None, workers: int = 1) -> dict:
     """Held-out ID openings for each checkpoint, none in `exclude` and none used twice.
 
     The same contested pool as build_pooled_banks; openings are sorted by difficulty
-    and dealt to the checkpoints in turn, so every checkpoint gets the same mix.
+    and dealt to the checkpoints in snake order, so every checkpoint gets the same mix
+    without monotonic drift.
     """
     banks: dict[str, dict[str, list[dict]]] = {str(t): {RED: [], BLUE: []} for t in range(checkpoints)}
     tried = 0
@@ -164,8 +179,7 @@ def build_fresh_id_banks(checkpoints: int, per_checkpoint: int, exclude: set[str
                     progress(actor, len(pool), need, tried)
         rng = random.Random(f"fresh-{actor}")
         pool.sort(key=lambda od: (od[1], rng.random()))
-        for t in range(checkpoints):
-            items = pool[t::checkpoints]
+        for t, items in enumerate(_snake_deal(pool, checkpoints)):
             banks[str(t)][actor] = [
                 {"moves": list(items[p][0].moves), "difficulty": items[p][1]} for p in spread_order(len(items))
             ]

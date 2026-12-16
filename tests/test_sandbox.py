@@ -153,3 +153,16 @@ def test_python_child_dying_is_a_failed_call(dirs):
     with pytest.raises(PythonExited):
         py.run("game_api['get_state']()", 10)
 
+
+def test_bash_cannot_read_repo_or_tmp_or_external_gnugo(dirs):
+    """Regression: sandbox must block repo source/data, /tmp, and external gnugo binary."""
+    from pathlib import Path
+
+    repo = Path(__file__).resolve().parent.parent
+    assert bash(f"cat {repo / 'envs' / 'hex_engine.py'}", dirs).exit_code != 0
+    assert bash(f"cat {repo / 'data' / 'hex_openings_pooled.json'}", dirs).exit_code != 0
+    assert bash("ls /tmp", dirs).exit_code != 0
+    if Path("/opt/homebrew/bin/gnugo").exists():
+        res = bash("/opt/homebrew/bin/gnugo --version", dirs)
+        assert res.exit_code != 0 and "GNU Go" not in res.output
+

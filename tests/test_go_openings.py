@@ -85,3 +85,13 @@ def test_deal_gives_every_split_the_same_quantiles():
         positions = [i for i, s in enumerate(order) if s == split]
         assert abs(sum(positions) / len(positions) - 27.5) < 1.5  # centred on the pool's middle
         assert positions[0] < 6 and positions[-1] > 49  # reaches both ends
+
+
+def test_scored_stream_deduplicates_dihedral_symmetries(monkeypatch):
+    from envs import go_openings
+
+    monkeypatch.setattr(go_openings, "score", lambda o: 1.0)
+    stream = go_openings._scored_stream(BLACK, workers=1)
+    picks = [next(stream)[0] for _ in range(40)]
+    canons = [go_openings.canonical(o.moves) for o in picks]
+    assert len(canons) == len(set(canons)) == 40

@@ -245,12 +245,12 @@ Every table has a `game` column (`hex` or `go`).
 
 | Config | Rows (Hex + Go) | One row is |
 |---|---|---|
-| `runs` | 18 + 10 | a lineage: settings, cost, plasticity fit |
-| `checkpoints` | 183 + 110 | a checkpoint: wins per split, learning cost, reflection outcome |
-| `games` | 4,954 + 3,520 | a game: opening, moves, per-move diagnostics, token use, **full transcript** with thinking where recorded |
-| `reflections` | 171 + 105 | a reflection attempt: **full transcript** with thinking where recorded, validator result |
-| `inventories` | 814 + 578 | a file the agent saved, at a checkpoint (code, notes, tracking JSON) |
-| `calls` | 62,236 + 48,269 | a model call: tokens (input, cached, cache write, output) and charged cost |
+| `runs` | 20 + 10 | a lineage: settings, cost, plasticity fit |
+| `checkpoints` | 200 + 110 | a checkpoint: wins per split, learning cost, reflection outcome |
+| `games` | 5,362 + 3,520 | a game: opening, moves, per-move diagnostics, token use, **full transcript** with thinking where recorded |
+| `reflections` | 186 + 105 | a reflection attempt: **full transcript** with thinking where recorded, validator result |
+| `inventories` | 893 + 578 | a file the agent saved, at a checkpoint (code, notes, tracking JSON) |
+| `calls` | 67,303 + 48,269 | a model call: tokens (input, cached, cache write, output) and charged cost |
 | `openings` | 366 + 152 | a starting position from the legacy, contested, pooled or fresh bank (fresh: held-out openings no original run played; on Hex `checkpoint` says which checkpoint plays it) |
 | `thinking_replay` | 830 + 547 | a saved reflection turn sent again with thinking summaries on: recorded and replayed calls, summary |
 | `ablation_games` | 144 + 240 | a held-out ID game from a final checkpoint with the inventory kept, removed or forced, or on 40 fresh Go openings (`arm` = `fresh`) |
@@ -276,6 +276,8 @@ Runs (via OpenRouter; games always at effort `medium`):
 | `sonnet_nofeedback_high`, `..._rep2` | Hex | Sonnet 5.5 | high, **no game records** | 0–7 | 8 / 12 / 4 | pooled |
 | `hex_sonnet_high_fresh`, `..._rep2` | Hex | Sonnet 5.5 | high | 0–10 | 8 / 12 / 4 | fresh: held-out ID new at every checkpoint, train and OOD pooled |
 | `hex_sonnet_medium_fresh`, `..._rep2` | Hex | Sonnet 5.5 | medium | 0–10 | 8 / 12 / 4 | as above |
+| `hex_sonnet_nofeedback_fixed_fresh` | Hex | Sonnet 5.5 | high, **no game records** (fixed validator) | 0–5 | 8 / 12 / 4 | fresh (audit follow-up: Test 5 with `--allow-empty-failure-modes`) |
+| `hex_sonnet_high_fresh_nodist` | Hex | Sonnet 5.5 | high, **`--no-distance`** | 0–10 | 8 / 12 / 4 | fresh (audit follow-up: `own_distance` / `opponent_distance` stripped) |
 | `go_sonnet_medium`, `..._rep2` | Go | Sonnet 5.5 | medium | 0–10 | 8 / 20 / 4 | pooled, training draw changes per checkpoint |
 | `go_sonnet_reflect_high`, `..._rep2` | Go | Sonnet 5.5 | high | 0–10 | 8 / 20 / 4 | as above |
 | `go_haiku_medium`, `..._rep2` | Go | Haiku 5.5 | medium | 0–10 | 8 / 20 / 4 | as above |

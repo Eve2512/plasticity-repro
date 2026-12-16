@@ -96,16 +96,21 @@ def score(opening: Opening) -> float | None:
 
 
 def _scored_stream(actor: str, workers: int):
-    """(opening, difficulty) in candidate order, scored in parallel batches."""
-    seen: set[str] = set()
+    """(opening, difficulty) in candidate order, scored in parallel batches.
+
+    Deduplicates by 8-fold dihedral symmetry (`canonical`) so train, id and ood
+    never share rotated or reflected openings.
+    """
+    seen: set[tuple[str, ...]] = set()
     stream = _candidates(actor, PLIES[actor])
 
     def batch(n):
         out = []
         while len(out) < n:
             o = next(stream)
-            if o.key not in seen:
-                seen.add(o.key)
+            c = canonical(o.moves)
+            if c not in seen:
+                seen.add(c)
                 out.append(o)
         return out
 
@@ -260,12 +265,11 @@ def build_fresh_id_bank(per_colour: int, workers: int = 1, progress=None) -> dic
     with get_context("spawn").Pool(workers) as procs:
         for actor in (BLACK, WHITE):
             held_out = {canonical(e["moves"]) for split in ("id", "ood") for e in pooled[split][actor]}
-            train = {tuple(e["moves"]) for e in pooled["train"][actor]}
-            train_classes = {canonical(m) for m in train}
-            seen, todo, stale = set(held_out), [], 0
+            train_classes = {canonical(e["moves"]) for e in pooled["train"][actor]}
+            seen, todo, stale = set(held_out) | set(train_classes), [], 0
             for opening in _candidates(actor, PLIES[actor], seed=POOL_SEED + 1):
                 c = canonical(opening.moves)
-                if c in seen or opening.moves in train:
+                if c in seen:
                     stale += 1
                     if stale > 20_000:  # every class has been met
                         break
@@ -290,8 +294,8 @@ def build_fresh_id_bank(per_colour: int, workers: int = 1, progress=None) -> dic
     return {
         "version": 1,
         "plies": PLIES,
-        "rule": "as the pooled bank; no symmetry class of a pooled held-out opening, no exact training "
-                "opening, one opening per symmetry class",
+        "rule": "as the pooled bank; no symmetry class of any pooled opening (train, id or ood), "
+                "one opening per symmetry class",
         "candidates_tried": tried,
         "banks": {"id": banks},
     }

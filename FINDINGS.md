@@ -2,8 +2,8 @@
 
 A short read of what this reproduction found. Methods, every table and the limitations are in
 [reports/TECHNICAL_REPORT.md](reports/TECHNICAL_REPORT.md); every number comes from reports 01–25 in
-[reports/](reports/). Data: the Hugging Face dataset `Eve39570/agent-plasticity-hex-go` (8,474
-games, 276 reflections, 384 ablation and fresh-opening games). Total API spend: $282.36, plus
+[reports/](reports/). Data: the Hugging Face dataset `Eve39570/agent-plasticity-hex-go` (8,882
+games, 291 reflections, 384 ablation and fresh-opening games, including two audit follow-ups). Total API spend: $300.49 ($282.36 original + $18.13 audit stress tests), plus
 $88.69 for four paid probes whose code is not in the repo (marked "probe" below):
 Finding 2 ($45.39), drift ($3.99), the Hex → Go stream ($15.63) and its shared-files variants
 ($19.72 plain, $3.96 warned).
@@ -66,14 +66,23 @@ Remove the final inventory of the two high-effort Hex Sonnet lineages: held-out 
 92 % / 92 % to 54 % / 50 %, about where they began. Telling the actor to use its tools adds
 nothing; it already used them in every game.
 
-### 3. The tools come from game records (test 5, report 18)
+### 3. The tools come from game records (test 5, report 18; fixed audit follow-up)
 
-Two lineages reflected with the same 50-call budget but no game records. The reflector built
-nothing; its thinking: "There's no data to map, so an empty inventory is actually valid here."
-So the test did not isolate extra compute. As an untrained control on the same 12 held-out
-openings, feedback won 38 games the control lost and lost 5 it won from checkpoint 3. Per
-opening that is 8 better and 1 worse (p = 0.039): still significant, but much weaker than the
-game count suggested.
+Two original lineages reflected with the same 50-call budget but no game records. The reflector
+built nothing ("There's no data to map, so an empty inventory is actually valid here") because
+`validate_tracking.py` still required non-empty `failure_mode_ids` tied to training game IDs—a
+validator Catch-22.
+
+An audit follow-up (`hex_sonnet_nofeedback_fixed_fresh`, $5.83, checkpoints 0–5 on Plan D fresh
+openings, see `Superchery/test5_fixed_nofeedback.md`) removed the Catch-22 via
+`--allow-empty-failure-modes`. With zero game records, Sonnet *did* build and revise
+`tools/hex_tool.py` and `memory/hex_notes.md`, yet held-out ID stayed flat (`61.7 %` across cp
+1–5, `rise_p = 0.999`, `P_sat = 0.0`) because actors called the generic tool in only 13 % of
+games. Against Plan D feedback (`79.2 %`) on the same 60 fresh openings, feedback was better on
+16 openings and worse on 4 (`p = 0.0118`). A second audit ablation
+(`hex_sonnet_high_fresh_nodist`, $12.30, `--no-distance`, see `Superchery/nodistance_ablation.md`)
+stripped `own_distance` / `opponent_distance` from Hex feedback and still rose from `64.6 %`
+(cp 0–3) to `83.3 %` (cp 4–10) (`rise_p = 0.0307`, `P_sat = 1,942.6` saturated).
 
 ### 4. Model gaps: clear against GLM, not established between Sonnet and Haiku on Go
 

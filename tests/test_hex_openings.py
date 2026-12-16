@@ -102,3 +102,16 @@ def test_match_runs_to_a_winner():
     record = play_from(opening, lambda s: s.legal_actions()[0], AlphaBetaEngine(300).choose)
     assert record.winner in (RED, BLUE)
     assert record.opening == opening.moves
+
+
+def test_snake_deal_avoids_monotonic_difficulty_drift():
+    from envs.hex_openings import _snake_deal
+
+    # 11 checkpoints x 6 openings per colour, mimicking Plan D's difficulty distribution (1s, 2s, 3s)
+    pool = [1] * 14 + [2] * 10 + [3] * 42
+    buckets = _snake_deal(pool, 11)
+    assert all(len(b) == 6 for b in buckets)
+    means = [sum(b) / len(b) for b in buckets]
+    # Early (0..3) and late (4..10) means should stay balanced, with no monotonic drift
+    assert abs(sum(means[:4]) / 4 - sum(means[4:]) / 7) < 0.08
+    assert max(means) - min(means) <= 1 / 6 + 1e-9
