@@ -1,10 +1,10 @@
-"""Sandboxed Bash and persistent Python for agents (macOS sandbox-exec).
+"""Sandboxed Bash and persistent Python for agents (macOS sandbox-exec, Linux bubblewrap).
 
 The paper runs each actor in an isolated container with no network, no access to
 the opponent process, credentials, held-out evaluations or other runs (Section 3.1).
-Here the boundary is a sandbox-exec profile: no network, no reads under /Users
-or the run directory except the paths given, and writes only to the writable
-paths. The environment is emptied, so API keys never reach agent code.
+On macOS the boundary is a sandbox-exec profile; on Linux it is bubblewrap (`bwrap`)
+with `--unshare-net` and explicit read-only / read-write bind mounts. In both cases
+the environment is emptied so API keys never reach agent code.
 
 The restricted builtins in the Python child mirror the paper's "Python imports
 and direct filesystem access are unavailable"; they are a convention for the
@@ -13,6 +13,7 @@ agent, not the security boundary.
 
 import json
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -24,6 +25,8 @@ _BASE_PYTHON = Path(sys.base_prefix) / "bin" / "python3"
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 _CHILD = Path(__file__).with_name("_python_child.py").read_text()
 _DEFAULT_HIDDEN = ("/Users", "/opt/homebrew", "/usr/local", "/tmp", "/private/tmp")
+_LINUX_RO_SYSTEM = ("/usr", "/bin", "/lib", "/lib64", "/etc/alternatives", "/etc/ld.so.cache",
+                    "/etc/ld.so.conf", "/etc/ld.so.conf.d")
 
 
 def _real(path) -> str:
@@ -74,10 +77,45 @@ class ToolResult:
     timed_out: bool = False
 
 
+def bwrap_command(argv, cwd, readable, writable, *, bwrap: str | None = None,
+                  gnugo_path: str | None = None) -> list[str]:
+    """Linux bubblewrap command: unshared network, private /tmp, explicit bind mounts only.
+
+    Because bubblewrap starts from an empty rootfs, /home, /root, the repo root, and
+    any hidden run directories are invisible unless explicitly listed in `readable` or
+    `writable`. If `gnugo` lives under a mounted system dir (e.g. /usr/games/gnugo),
+    it is masked over with /dev/null so agents cannot invoke the Go opponent.
+    """
+    exe = bwrap or shutil.which("bwrap")
+    if not exe:
+        raise RuntimeError("bubblewrap (bwrap) not found; install it with `sudo apt install bubblewrap`")
+    cmd = [exe, "--unshare-net", "--die-with-parent", "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp"]
+    for sys_dir in _LINUX_RO_SYSTEM:
+        if os.path.exists(sys_dir):
+            cmd += ["--ro-bind", sys_dir, sys_dir]
+    # Mask gnugo if installed inside a read-only system directory such as /usr/games or /usr/bin.
+    gg = gnugo_path if gnugo_path is not None else shutil.which("gnugo")
+    if gg and any(gg == d or gg.startswith(d + "/") for d in _LINUX_RO_SYSTEM):
+        cmd += ["--ro-bind", "/dev/null", gg]
+    for p in dict.fromkeys([_real(sys.base_prefix), *(_real(x) for x in readable)]):
+        cmd += ["--ro-bind", p, p]
+    for p in dict.fromkeys(_real(x) for x in writable):
+        cmd += ["--bind", p, p]
+    cmd += ["--chdir", _real(cwd), "--", *argv]
+    return cmd
+
+
+def _sandbox_argv(argv, cwd, readable, writable, hidden=()) -> list[str]:
+    if sys.platform == "darwin":
+        return ["/usr/bin/sandbox-exec", "-p", sandbox_profile(readable, writable, hidden), *argv]
+    if sys.platform.startswith("linux"):
+        return bwrap_command(argv, cwd, readable, writable)
+    raise NotImplementedError(f"unsupported sandbox platform: {sys.platform}")
+
+
 def run_bash(command: str, cwd, readable, writable, timeout: float, hidden=()) -> ToolResult:
-    profile = sandbox_profile(readable, writable, hidden)
     proc = subprocess.Popen(
-        ["/usr/bin/sandbox-exec", "-p", profile, "/bin/bash", "-c", command],
+        _sandbox_argv(["/bin/bash", "-c", command], cwd, readable, writable, hidden),
         cwd=_real(cwd),
         env=_env(cwd),
         stdout=subprocess.PIPE,
@@ -111,9 +149,8 @@ class PythonSession:
 
     def __init__(self, api, cwd, readable, writable, loadable, hidden=()):
         self.api = api
-        profile = sandbox_profile(readable, writable, hidden)
         self.proc = subprocess.Popen(
-            ["/usr/bin/sandbox-exec", "-p", profile, str(_BASE_PYTHON), "-I", "-S", "-c", _CHILD],
+            _sandbox_argv([str(_BASE_PYTHON), "-I", "-S", "-c", _CHILD], cwd, readable, writable, hidden),
             cwd=_real(cwd),
             env=_env(cwd),
             stdin=subprocess.PIPE,
