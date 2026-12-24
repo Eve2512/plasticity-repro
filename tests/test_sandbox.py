@@ -166,3 +166,22 @@ def test_bash_cannot_read_repo_or_tmp_or_external_gnugo(dirs):
         res = bash("/opt/homebrew/bin/gnugo --version", dirs)
         assert res.exit_code != 0 and "GNU Go" not in res.output
 
+
+def test_bwrap_command_builds_isolated_linux_mounts(dirs):
+    from harness.sandbox import bwrap_command
+
+    inv, ses, _ = dirs
+    cmd = bwrap_command(["/bin/bash", "-c", "true"], ses, [inv], [ses],
+                        bwrap="/usr/bin/bwrap", gnugo_path="/usr/games/gnugo")
+    assert cmd[0] == "/usr/bin/bwrap"
+    assert "--unshare-net" in cmd and "--die-with-parent" in cmd
+    assert ["--ro-bind", "/dev/null", "/usr/games/gnugo"] == cmd[cmd.index("/dev/null") - 1:cmd.index("/dev/null") + 2]
+    assert ["--ro-bind", str(inv.resolve()), str(inv.resolve())] == [
+        cmd[cmd.index(str(inv.resolve())) - 1], str(inv.resolve()), str(inv.resolve())
+    ]
+    assert ["--bind", str(ses.resolve()), str(ses.resolve())] == [
+        cmd[cmd.index(str(ses.resolve())) - 1], str(ses.resolve()), str(ses.resolve())
+    ]
+    assert "/home" not in cmd and "/root" not in cmd
+    assert cmd[-4:] == ["--", "/bin/bash", "-c", "true"]
+
